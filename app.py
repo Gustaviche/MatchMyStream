@@ -23,18 +23,18 @@ df_movies = db.load_movies()
 df_series = db.load_series()
 
 # Fond d'écran : static/wallpaper.jpg (fabriqué par scripts/make_wallpaper.py, servi par Streamlit grâce à
-# server.enableStaticServing dans .streamlit/config.toml) ; à défaut, l'ancienne mosaïque hébergée sur GitHub.
+# server.enableStaticServing dans .streamlit/config.toml) ; sans cette image, on garde le fond sombre du thème.
 # L'adresse est RELATIVE (« app/static/... », comme dans la doc Streamlit) : avec une barre oblique au début
 # (« /app/static/... »), l'image ne s'affichait pas une fois l'app en ligne sur Streamlit Cloud.
 WALLPAPER_FILE = Path(__file__).parent / "static" / "wallpaper.jpg"
-WALLPAPER_FALLBACK = "https://raw.githubusercontent.com/Gustaviche/MatchMyStream/refs/heads/main/poster_films.jpg"
 
 
-def wallpaper_url() -> str:
-    if WALLPAPER_FILE.exists():
-        # ?v= : le navigateur recharge l'image si elle change
-        return f"app/static/wallpaper.jpg?v={int(WALLPAPER_FILE.stat().st_mtime)}"
-    return WALLPAPER_FALLBACK
+def wallpaper_css() -> str:
+    """La ligne CSS du fond d'écran, ou rien si l'image est absente."""
+    if not WALLPAPER_FILE.exists():
+        return ""
+    # ?v= : le navigateur recharge l'image si elle change
+    return f"background-image: url('app/static/wallpaper.jpg?v={int(WALLPAPER_FILE.stat().st_mtime)}');"
 
 
 def background():
@@ -42,7 +42,7 @@ def background():
     <style>
     /* Fond global pour l'application */
     .stApp {
-        background-image: url('__WALLPAPER__');
+        __WALLPAPER__
         background-size: cover;
         background-repeat: no-repeat;
         background-attachment: fixed;
@@ -60,7 +60,7 @@ def background():
                 }
      }
     </style>
-    """.replace("__WALLPAPER__", wallpaper_url()), unsafe_allow_html=True)
+    """.replace("__WALLPAPER__", wallpaper_css()), unsafe_allow_html=True)
 
 def center_content():
     st.markdown("""

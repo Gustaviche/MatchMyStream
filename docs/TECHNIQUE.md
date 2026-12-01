@@ -73,7 +73,7 @@ tests/            173 tests hors-ligne (python3 -m pytest)
 
 **Si l'app existait déjà avec un ancien `requirements.txt`** (celui qui contenait torch / transformers), son environnement garde ces paquets et peut entrer en conflit avec `tokenizers` : supprimez l'app dans le dashboard Streamlit et recréez-la (même dépôt, Python 3.12) pour repartir d'un environnement propre.
 
-**Fond d'écran** : l'image `static/wallpaper.jpg` est servie par Streamlit (`enableStaticServing = true` dans `.streamlit/config.toml`) à l'adresse *relative* `app/static/wallpaper.jpg`. Le dossier `static/` doit donc être versionné dans git ; sinon l'app retombe sur une affiche du dépôt GitHub.
+**Fond d'écran** : l'image `static/wallpaper.jpg` est servie par Streamlit (`enableStaticServing = true` dans `.streamlit/config.toml`) à l'adresse *relative* `app/static/wallpaper.jpg`. Le dossier `static/` doit donc être versionné dans git ; sinon l'app garde le fond sombre du thème.
 
 ## Technologies
 
