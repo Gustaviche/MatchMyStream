@@ -1,39 +1,78 @@
-## MatchMyStream
+# MatchMyStream
 
-MatchMyStream est une application interactive permettant aux utilisateurs de découvrir et de gérer leurs films et séries préférés. Grâce à l'intégration de l'API TMDB, et des datasets du site IMDB, l'application permet de récupérer des informations sur les films et les séries, d'afficher des recommandations personnalisées et de gérer une liste de contenus déjà vus. Les utilisateurs peuvent également consulter des informations détaillées, telles que les genres, acteurs, réalisateurs, et bien plus encore.
+Application Streamlit pour **découvrir des films et des séries** et se faire recommander la suite. Le catalogue (~2 600 films, ~1 600 séries, notes IMDB, synopsis en français, affiches, bandes-annonces) vit dans une base **Supabase** et se met à jour depuis l'API **TMDB**.
 
-# Fonctionnalités principales
-* Recherche de films et séries : Trouvez vos films et séries préférés via une interface intuitive.
-* Affichage des détails : Consultez les informations détaillées telles que les genres, réalisateurs, acteurs, synopsis, et affiches.
-* Liste personnalisée : Ajoutez des films et des séries à votre liste des contenus vus et gérez-les facilement.
-* Recommandations intelligentes : Découvrez des films et séries similaires à ceux que vous avez déjà appréciés.
+## Fonctionnalités
 
-# Structure du projet
+| | |
+|---|---|
+| **Recherche par description** | « un thriller psychologique qui se passe dans l'espace » : comparaison du sens des synopsis (embeddings multilingues + pgvector). Les critères nets de la phrase (« français », « comédie », « années 80 », « récent ») sont appliqués comme filtres. Sans modèle installé, retombe sur les mots-clés. |
+| **Recommandation par genre** | Un ou deux genres, tri par note, date, popularité ou titre, résultats paginés. |
+| **Top 10** | Les 10 meilleurs (ou plus populaires) titres, par genre facultatif et par période (cette année, 3 dernières années, par décennie). « Mieux notés » utilise une note pondérée par le nombre de votes, pour qu'un titre noté 9,5 par 100 personnes ne passe pas devant un titre noté 8,8 par 15 000. |
+| **Acteurs et réalisateurs** | Menu « Voir d'autres films de… » sur chaque fiche : un clic sur un nom ouvre ses autres titres du catalogue (rôle indiqué, tri au choix). |
+| **Fond d'écran** | Mosaïque d'affiches fabriquée à partir du catalogue : `python3 scripts/make_wallpaper.py` (options : `--kinds movies,series`, `--select popular/rated/recent/random`, `--dim`, `--cols/--rows`). Résultat dans `static/wallpaper.jpg`, utilisé automatiquement par l'app. |
+| **Pour vous** | Recommandations à partir de vos titres aimés (TF-IDF + genres + qualité, diversifiées), avec la raison de chaque suggestion. |
+| **Titres similaires** | Bouton sur chaque fiche : les titres dont le synopsis est le plus proche. |
+| **Ma liste** | Sauvegardée dans votre compte (Supabase Auth, e-mail + mot de passe), fusionnée avec la liste « invité » à la connexion. Option « Rester connecté » (cookie, 30 jours). |
 
-Voici une vue d'ensemble des fichiers et dossiers principaux de ce projet :
+## Installation
 
-MatchMyStream/
-│
-├── app.py                  # Fichier principal qui lance l'application Streamlit
-├── config.toml             # Fichier de configuration pour l'application
-├── data.py                 # Script Python pour gérer les données (par exemple : import, nettoyage)
-├── df_films.csv            # Fichier CSV contenant les informations sur les films
-├── df_series.csv           # Fichier CSV contenant les informations sur les séries
-├── film_utils.py           # Fichier Python avec des fonctions utilitaires pour les films
-├── poster_film.jpg         # Image d'affiche de film
-├── poster_series.jpg       # Image d'affiche de série
-├── series_utils.py         # Fichier Python avec des fonctions utilitaires pour les séries
-├── LICENSE                 # Fichier de licence du projet
-└── README.md               # Documentation du projet
+```bash
+git clone https://github.com/Gustaviche/MatchMyStream.git && cd MatchMyStream
+pip3 install -r requirements.txt
+cp .streamlit/secrets.toml.example .streamlit/secrets.toml   # puis renseignez l'URL et la clé publishable Supabase
+streamlit run app.py
+```
 
+Sans Supabase configuré, l'app fonctionne en lecture seule sur `df_films.csv` / `df_series.csv` (pas de comptes).
 
-# Technologies utilisées
-* Streamlit : Framework pour la création rapide d'applications interactives.
-* Pandas : Librairie pour la manipulation des données.
-* Requests : Utilisée pour interagir avec l'API TMDB.
-* TMDB API : Source de données pour les films et séries.
-* Python 3.x : Langage de programmation utilisé pour le développement.
+**Recherche par description (optionnel, en local)** : `pip3 install -r requirements-semantic.txt`, puis `python3 scripts/embed_catalog.py` (calcule les vecteurs, ~470 Mo de modèle au premier lancement).
 
-Ce projet est sous licence MIT.
+## Base de données et scripts
 
+Tout est détaillé dans [`supabase/README.md`](supabase/README.md) : schéma (`supabase/migrations/`), comptes et sécurité (RLS), réglages d'authentification.
 
+```bash
+cp .env.example .env        # SUPABASE_URL, SUPABASE_SERVICE_KEY, TMDB_READ_TOKEN
+pip3 install -r scripts/requirements.txt
+
+python3 scripts/sync_tmdb.py --dry-run   # nouveautés TMDB : liste sans écrire
+python3 scripts/sync_tmdb.py             # ajoute les nouveaux films et séries
+python3 scripts/embed_catalog.py         # calcule les vecteurs des nouveaux titres
+```
+
+`sync_tmdb.py` repart de la dernière synchro complète ; un passage par semaine ou par mois suffit. La clé `SUPABASE_SERVICE_KEY` ne sert qu'aux scripts : ne la mettez jamais dans l'app ni dans un dépôt.
+
+## Architecture
+
+```
+app.py            page, menu, onglets Films / Séries
+media.py          un type de contenu (films ou séries) : colonnes, libellés, fiches, recherche
+pages.py          les pages du menu, communes aux films et aux séries
+browse.py         tri, filtre par genre, pagination, navigation « Titres similaires »
+personalized.py   page « Pour vous »                   recommender.py    moteur de recommandation
+semantic.py       recherche par description, voisins   embeddings.py     choix du moteur, format des vecteurs
+onnx_encoder.py   encodeur léger (sans torch) pour la mise en ligne
+query_filters.py  critères lus dans la phrase          ranking.py        page « Top 10 » (note pondérée, périodes)
+people.py         vue « films d'une personne »
+similar.py        vue « Titres similaires »
+db.py             catalogue (Supabase, repli CSV)      supabase_rest.py  client REST minimal
+auth.py           Supabase Auth                        mylist.py         « Ma liste » (session + base)
+account.py        page « Mon compte »                  persist.py        connexion persistante (cookie)
+scripts/          migration CSV, synchro TMDB, calcul des vecteurs, fond d'écran
+tests/            169 tests hors-ligne (python3 -m pytest)
+```
+
+## Mise en ligne (Streamlit Community Cloud)
+
+1. Poussez le dépôt sur GitHub (`.env` et `.streamlit/secrets.toml` sont ignorés par git : vérifiez avec `git status`).
+2. Créez l'app sur [share.streamlit.io](https://share.streamlit.io) (fichier principal : `app.py`). Dans **Advanced settings**, choisissez **Python 3.12** (ou 3.11) : la version par défaut est plus récente et `numpy==1.26.4` n'y est pas disponible. Elle ne se règle qu'à la création de l'app (`runtime.txt` est ignoré).
+3. *App settings > Secrets* : collez `SUPABASE_URL` et `SUPABASE_ANON_KEY` (clé **publishable** uniquement).
+4. Dashboard Supabase > *Authentication > URL Configuration* : mettez l'adresse publique de l'app dans **Site URL**, et configurez un SMTP avant d'ouvrir les inscriptions (le service d'e-mails par défaut est très limité).
+5. La recherche par description marche en ligne sans installer sentence-transformers (trop lourd pour l'offre gratuite) : l'app utilise l'encodeur léger `onnx_encoder.py` (vecteurs très proches du moteur exact : cosinus moyen 0,997, et en moyenne 9 titres sur 10 identiques dans les 10 premiers, mesuré avec `scripts/check_onnx_encoder.py`). Au premier lancement, il télécharge ~135 Mo depuis Hugging Face (quelques secondes), puis occupe ~270 Mo de mémoire. Si ce téléchargement échoue, la recherche retombe sur les mots-clés ; « Titres similaires » et « Pour vous » ne sont pas concernés.
+
+## Technologies
+
+Streamlit, pandas, scikit-learn, Supabase (PostgreSQL, Auth, pgvector), API TMDB, datasets IMDB, sentence-transformers et onnxruntime (`intfloat/multilingual-e5-small`).
+
+Projet sous licence MIT.

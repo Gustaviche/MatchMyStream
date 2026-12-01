@@ -1,0 +1,10 @@
+# Dépendances des scripts d'import / synchronisation (pas de l'app)
+requests
+pandas
+# Fond d'écran (scripts/make_wallpaper.py)
+Pillow
+# Optionnel : lemmatisation des séries (sinon lemmatized_text = text_concat)
+# spacy
+# puis : python -m spacy download fr_core_news_sm
+# Recherche par description : calcul des vecteurs (scripts/embed_catalog.py)
+# sentence-transformers

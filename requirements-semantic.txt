@@ -1,0 +1,9 @@
+# Facultatif : le moteur EXACT de la recherche par description (sentence-transformers) au lieu de l'encodeur léger
+# ONNX déjà installé par requirements.txt. Nécessaire pour scripts/embed_catalog.py, qui calcule les vecteurs du catalogue.
+# Lourd (~2 Go avec torch, ~500 Mo de mémoire au runtime) : à installer en local, pas sur un hébergement gratuit.
+# Sans lui, l'app utilise l'encodeur ONNX ; sans aucun des deux, elle retombe sur les mots-clés.
+#   pip3 install -r requirements-semantic.txt
+-r requirements.txt
+sentence-transformers==3.3.1
+transformers==4.48.0
+torch==2.2.2
