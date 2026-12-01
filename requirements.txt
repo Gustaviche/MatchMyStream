@@ -9,4 +9,4 @@ requests==2.32.3
 # Recherche par description sans torch (encodeur léger, voir onnx_encoder.py). Plages et non versions exactes :
 # les Mac Intel n'ont plus les dernières versions d'onnxruntime, pip prend alors la plus récente disponible.
 onnxruntime>=1.16
-tokenizers>=0.15
+tokenizers>=0.21,<0.22   # même plage que transformers 4.48.0 (moteur exact) : les deux moteurs restent compatibles

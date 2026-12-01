@@ -24,13 +24,16 @@ df_series = db.load_series()
 
 # Fond d'écran : static/wallpaper.jpg (fabriqué par scripts/make_wallpaper.py, servi par Streamlit grâce à
 # server.enableStaticServing dans .streamlit/config.toml) ; à défaut, l'ancienne mosaïque hébergée sur GitHub.
+# L'adresse est RELATIVE (« app/static/... », comme dans la doc Streamlit) : avec une barre oblique au début
+# (« /app/static/... »), l'image ne s'affichait pas une fois l'app en ligne sur Streamlit Cloud.
 WALLPAPER_FILE = Path(__file__).parent / "static" / "wallpaper.jpg"
 WALLPAPER_FALLBACK = "https://raw.githubusercontent.com/Gustaviche/MatchMyStream/refs/heads/main/poster_films.jpg"
 
 
 def wallpaper_url() -> str:
     if WALLPAPER_FILE.exists():
-        return f"/app/static/wallpaper.jpg?v={int(WALLPAPER_FILE.stat().st_mtime)}"   # ?v= : le navigateur recharge si l'image change
+        # ?v= : le navigateur recharge l'image si elle change
+        return f"app/static/wallpaper.jpg?v={int(WALLPAPER_FILE.stat().st_mtime)}"
     return WALLPAPER_FALLBACK
 
 

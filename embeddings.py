@@ -24,13 +24,17 @@ BACKENDS = {"sentence-transformers": ("sentence_transformers",), "onnx": ("onnxr
 ENCODER_ENV = "MMS_ENCODER"           # « onnx » ou « sentence-transformers » pour imposer un moteur (sinon : automatique)
 
 
-def backend() -> str | None:
-    """Moteur utilisé pour encoder les requêtes de l'app : le premier installé, ou None s'il n'y en a aucun."""
+def available_backends() -> list[str]:
+    """Moteurs installés, du préféré au moins préféré (MMS_ENCODER=... n'en garde qu'un, sans repli sur l'autre)."""
     wanted = os.environ.get(ENCODER_ENV, "").strip().lower()
-    for name in ([wanted] if wanted in BACKENDS else list(BACKENDS)):
-        if all(importlib.util.find_spec(module) for module in BACKENDS[name]):
-            return name
-    return None
+    return [name for name in ([wanted] if wanted in BACKENDS else list(BACKENDS))
+            if all(importlib.util.find_spec(module) for module in BACKENDS[name])]
+
+
+def backend() -> str | None:
+    """Moteur préféré pour encoder les requêtes de l'app, ou None s'il n'y en a aucun d'installé."""
+    found = available_backends()
+    return found[0] if found else None
 
 
 def load_model():
@@ -43,12 +47,22 @@ def load_model():
 
 
 def load_query_model():
-    """Le modèle qui encode les requêtes de l'app, selon backend() ; même interface .encode() dans les deux cas."""
-    if backend() == "onnx":
-        from onnx_encoder import OnnxEncoder
+    """Le modèle qui encode les requêtes de l'app ; même interface .encode() pour les deux moteurs.
 
-        return OnnxEncoder.load()
-    return load_model()
+    Un moteur installé mais cassé (paquets en désaccord, modèle introuvable...) ne bloque pas la recherche :
+    on essaie le suivant. Si tous échouent, l'erreur les cite tous (l'app l'affiche en repliant sur les mots-clés).
+    """
+    errors = []
+    for name in available_backends():
+        try:
+            if name == "onnx":
+                from onnx_encoder import OnnxEncoder
+
+                return OnnxEncoder.load()
+            return load_model()
+        except Exception as exc:  # noqa: BLE001 - ImportError, désaccord de versions, réseau...
+            errors.append(f"{name} : {' '.join(str(exc).split())[:200]}")
+    raise RuntimeError(" || ".join(errors) or "aucun moteur de recherche par description installé")
 
 
 def encode(model, texts: list[str], prefix: str, batch_size: int = 32) -> list[list[float]]:

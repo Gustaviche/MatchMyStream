@@ -60,16 +60,20 @@ db.py             catalogue (Supabase, repli CSV)      supabase_rest.py  client 
 auth.py           Supabase Auth                        mylist.py         « Ma liste » (session + base)
 account.py        page « Mon compte »                  persist.py        connexion persistante (cookie)
 scripts/          migration CSV, synchro TMDB, calcul des vecteurs, fond d'écran
-tests/            169 tests hors-ligne (python3 -m pytest)
+tests/            173 tests hors-ligne (python3 -m pytest)
 ```
 
 ## Mise en ligne (Streamlit Community Cloud)
 
 1. Poussez le dépôt sur GitHub (`.env` et `.streamlit/secrets.toml` sont ignorés par git : vérifiez avec `git status`).
 2. Créez l'app sur [share.streamlit.io](https://share.streamlit.io) (fichier principal : `app.py`). Dans **Advanced settings**, choisissez **Python 3.12** (ou 3.11) : la version par défaut est plus récente et `numpy==1.26.4` n'y est pas disponible. Elle ne se règle qu'à la création de l'app (`runtime.txt` est ignoré).
-3. *App settings > Secrets* : collez `SUPABASE_URL` et `SUPABASE_ANON_KEY` (clé **publishable** uniquement).
+3. *App settings > Secrets* : collez `SUPABASE_URL` et `SUPABASE_ANON_KEY` (clé **publishable** uniquement), plus la ligne `MMS_ENCODER = "onnx"` : elle impose l'encodeur léger en ligne (sinon, si sentence-transformers se retrouve installé dans l'environnement, l'app le préfère et charge torch, trop lourd pour l'offre gratuite).
 4. Dashboard Supabase > *Authentication > URL Configuration* : mettez l'adresse publique de l'app dans **Site URL**, et configurez un SMTP avant d'ouvrir les inscriptions (le service d'e-mails par défaut est très limité).
-5. La recherche par description marche en ligne sans installer sentence-transformers (trop lourd pour l'offre gratuite) : l'app utilise l'encodeur léger `onnx_encoder.py` (vecteurs très proches du moteur exact : cosinus moyen 0,997, et en moyenne 9 titres sur 10 identiques dans les 10 premiers, mesuré avec `scripts/check_onnx_encoder.py`). Au premier lancement, il télécharge ~135 Mo depuis Hugging Face (quelques secondes), puis occupe ~270 Mo de mémoire. Si ce téléchargement échoue, la recherche retombe sur les mots-clés ; « Titres similaires » et « Pour vous » ne sont pas concernés.
+5. La recherche par description marche en ligne sans installer sentence-transformers (trop lourd pour l'offre gratuite) : l'app utilise l'encodeur léger `onnx_encoder.py` (vecteurs très proches du moteur exact : cosinus moyen 0,997, et en moyenne 9 titres sur 10 identiques dans les 10 premiers, mesuré avec `scripts/check_onnx_encoder.py`). Au premier lancement, il télécharge ~135 Mo depuis Hugging Face (quelques secondes), puis occupe ~270 Mo de mémoire. Si ce téléchargement échoue, la recherche retombe sur les mots-clés (le message affiché donne la raison) ; « Titres similaires » et « Pour vous » ne sont pas concernés.
+
+**Si l'app existait déjà avec un ancien `requirements.txt`** (celui qui contenait torch / transformers), son environnement garde ces paquets et peut entrer en conflit avec `tokenizers` : supprimez l'app dans le dashboard Streamlit et recréez-la (même dépôt, Python 3.12) pour repartir d'un environnement propre.
+
+**Fond d'écran** : l'image `static/wallpaper.jpg` est servie par Streamlit (`enableStaticServing = true` dans `.streamlit/config.toml`) à l'adresse *relative* `app/static/wallpaper.jpg`. Le dossier `static/` doit donc être versionné dans git ; sinon l'app retombe sur une affiche du dépôt GitHub.
 
 ## Technologies
 

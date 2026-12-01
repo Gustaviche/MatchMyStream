@@ -3,5 +3,5 @@ base="dark"
 secondaryBackgroundColor="#333333"
 
 [server]
-# Sert le dossier static/ (fond d'écran) à l'adresse /app/static/...
+# Sert le dossier static/ (fond d'écran) à l'adresse relative app/static/...
 enableStaticServing = true
