@@ -70,16 +70,16 @@ def env(monkeypatch):
 
 
 FILMS = pd.DataFrame({
-    "title_y": ["Heat", "Alien"], "genres_x": ["Crime, Thriller", "Horror, Science Fiction"], "startYear": [1995, 1979],
-    "director": ["Michael Mann", "Ridley Scott"], "cast": ["Al Pacino", "Sigourney Weaver"],
-    "averageRating": [8.3, 8.5], "popularity": [30.0, 40.0], "poster_path": ["http://p/h.jpg", None],
-    "overview": ["braquage à Los Angeles", "monstre dans l'espace"], "key": ["http://v/h", None],
+    "title": ["Heat", "Alien"], "genres": ["Crime, Thriller", "Horror, Science Fiction"], "start_year": [1995, 1979],
+    "director": ["Michael Mann", "Ridley Scott"], "actors": ["Al Pacino", "Sigourney Weaver"],
+    "rating": [8.3, 8.5], "popularity": [30.0, 40.0], "poster_url": ["http://p/h.jpg", None],
+    "overview": ["braquage à Los Angeles", "monstre dans l'espace"], "trailer_url": ["http://v/h", None],
     "text_concat": ["braquage polar los angeles", "monstre espace vaisseau"]})
 SERIES = pd.DataFrame({
-    "name": ["Dark", "Friends"], "genres": ["Drame", "Comédie"], "startYear": [2017, 1994],
-    "creators": ["Baran bo Odar", "David Crane"], "cast": ["Louis Hofmann", "Jennifer Aniston"],
-    "averageRating": [8.7, 8.9], "popularity": [50.0, 60.0], "poster_path": ["http://p/d.jpg", "http://p/f.jpg"],
-    "overview": ["voyage dans le temps", "bande d'amis à New York"], "key": ["http://v/d", "http://v/f"],
+    "name": ["Dark", "Friends"], "genres": ["Drame", "Comédie"], "start_year": [2017, 1994],
+    "creators": ["Baran bo Odar", "David Crane"], "actors": ["Louis Hofmann", "Jennifer Aniston"],
+    "rating": [8.7, 8.9], "popularity": [50.0, 60.0], "poster_url": ["http://p/d.jpg", "http://p/f.jpg"],
+    "overview": ["voyage dans le temps", "bande d'amis à New York"], "trailer_url": ["http://v/d", "http://v/f"],
     "lemmatized_text": ["voyage temps famille", "ami new york café"], "text_concat": ["x", "y"]})
 
 

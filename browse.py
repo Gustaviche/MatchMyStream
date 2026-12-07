@@ -13,10 +13,10 @@ SORT_OPTIONS = ["Mieux notés", "Plus récents", "Plus anciens", "Plus populaire
 def sort_df(df: pd.DataFrame, sort_label: str, title_col: str) -> pd.DataFrame:
     """Trie un catalogue. Les égalités sont départagées par la note, puis la popularité."""
     specs = {
-        "Mieux notés": (["averageRating", "popularity"], [False, False]),
-        "Plus récents": (["startYear", "averageRating"], [False, False]),
-        "Plus anciens": (["startYear", "averageRating"], [True, False]),
-        "Plus populaires": (["popularity", "averageRating"], [False, False]),
+        "Mieux notés": (["rating", "popularity"], [False, False]),
+        "Plus récents": (["start_year", "rating"], [False, False]),
+        "Plus anciens": (["start_year", "rating"], [True, False]),
+        "Plus populaires": (["popularity", "rating"], [False, False]),
         "Titre (A → Z)": ([title_col], [True]),
     }
     by, ascending = specs.get(sort_label, specs["Mieux notés"])

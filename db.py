@@ -1,9 +1,9 @@
 """Accès aux données de l'app : Supabase en priorité, CSV locaux en secours.
 
-Les DataFrames renvoyés gardent volontairement les anciens noms de colonnes
-(title_y, genres_x, startYear, cast, averageRating, poster_path, key...), qui sont aussi ceux des CSV de secours.
-media.py est le seul endroit qui les connaît (une « fiche d'identité » par type) : renommer proprement les
-colonnes ne demanderait plus de toucher que db.py et media.py.
+Les DataFrames renvoyés ont exactement les noms de colonnes de la base (title, start_year, genres, actors, rating,
+votes, poster_url, trailer_url...). Seuls les CSV de secours gardent les anciens noms (title_y, startYear, cast...) :
+ils sont renommés à la lecture, voir CSV_COLUMNS.
+media.py est le seul endroit qui connaît les colonnes propres à chaque type (une « fiche d'identité » par type).
 """
 from __future__ import annotations
 
@@ -17,26 +17,18 @@ from supabase_rest import SupabaseREST
 
 ROOT = Path(__file__).resolve().parent
 
-# nouveau nom (base) -> ancien nom (CSV / code existant)
-_MOVIE_COLUMNS = {
-    "title": "title_y",
-    "start_year": "startYear",
-    "genres": "genres_x",
-    "actors": "cast",
-    "runtime_minutes": "runtimeMinutes",
-    "rating": "averageRating",
-    "votes": "numVotes",
-    "poster_url": "poster_path",
-    "trailer_url": "key",
-}
-_SERIES_COLUMNS = {
-    "start_year": "startYear",
-    "end_year": "endYear",
-    "actors": "cast",
-    "rating": "averageRating",
-    "votes": "numVotes",
-    "poster_url": "poster_path",
-    "trailer_url": "key",
+# ancien nom (CSV de secours) -> nom dans la base. Les colonnes absentes de ce tableau gardent leur nom.
+CSV_COLUMNS = {
+    "title_y": "title",
+    "genres_x": "genres",
+    "startYear": "start_year",
+    "endYear": "end_year",
+    "runtimeMinutes": "runtime_minutes",
+    "cast": "actors",
+    "averageRating": "rating",
+    "numVotes": "votes",
+    "poster_path": "poster_url",
+    "key": "trailer_url",
 }
 # Colonnes lues dans la base. Liste explicite : « * » ramènerait aussi la colonne embedding
 # (384 nombres par ligne), inutile pour l'affichage et très lourde.
@@ -67,15 +59,13 @@ def _fetch(table: str) -> pd.DataFrame:
     df = pd.DataFrame(rows)
     if df.empty:
         raise RuntimeError(f"La table {table} est vide.")
-    rename = _MOVIE_COLUMNS if table == "movies" else _SERIES_COLUMNS
-    df = df.rename(columns=rename)
     for col in _TEXT_COLUMNS:
         if col in df.columns:
             df[col] = df[col].fillna("")
     return clean_names(df)
 
 
-_NAME_COLUMNS = ("director", "creators", "cast")
+_NAME_COLUMNS = ("director", "creators", "actors")
 
 
 def clean_names(df: pd.DataFrame) -> pd.DataFrame:
@@ -96,9 +86,14 @@ def clean_names(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
+def rename_csv_columns(df: pd.DataFrame) -> pd.DataFrame:
+    """Donne aux colonnes d'un CSV de secours les noms de la base."""
+    return df.rename(columns=CSV_COLUMNS)
+
+
 @st.cache_data(show_spinner=False)
 def _read_csv(name: str) -> pd.DataFrame:
-    return clean_names(pd.read_csv(ROOT / name))
+    return clean_names(rename_csv_columns(pd.read_csv(ROOT / name)))
 
 
 def _load(table: str, csv_name: str) -> pd.DataFrame:

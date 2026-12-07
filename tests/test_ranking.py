@@ -23,7 +23,7 @@ def catalogue():
         ("Récent", 8.0, 9000, 60.0, 2026, "Comédie"),
         ("Action & Adventure Show", 7.0, 5000, 20.0, 2012, "Action & Adventure"),
     ]
-    return pd.DataFrame(rows, columns=["name", "averageRating", "numVotes", "popularity", "startYear", "genres"])
+    return pd.DataFrame(rows, columns=["name", "rating", "votes", "popularity", "start_year", "genres"])
 
 
 def titles(df):
@@ -32,7 +32,7 @@ def titles(df):
 
 def test_the_weighted_rating_demotes_titles_with_few_votes():
     df = catalogue()
-    assert df.sort_values("averageRating", ascending=False).iloc[0]["name"] == "Obscure"   # note brute : piège
+    assert df.sort_values("rating", ascending=False).iloc[0]["name"] == "Obscure"   # note brute : piège
     best = ranking.top(df, genre_col="genres", today_year=TODAY)
     assert titles(best)[0] == "Solide" and titles(best).index("Obscure") > 1
 
@@ -46,9 +46,9 @@ def test_weighted_rating_is_computed_on_the_whole_catalogue_not_the_slice():
 
 
 def test_without_votes_it_falls_back_to_the_raw_rating():
-    df = catalogue().drop(columns="numVotes")
+    df = catalogue().drop(columns="votes")
     assert titles(ranking.top(df, genre_col="genres", today_year=TODAY))[0] == "Obscure"
-    df["numVotes"] = None
+    df["votes"] = None
     assert titles(ranking.top(df, genre_col="genres", today_year=TODAY))[0] == "Obscure"
 
 
@@ -90,18 +90,18 @@ def test_period_options_only_offer_decades_with_enough_titles():
 
 
 def test_top_is_limited_to_ten_and_ranked_from_one():
-    df = pd.DataFrame({"name": [f"S{i}" for i in range(25)], "averageRating": [7 + i / 100 for i in range(25)],
-                       "numVotes": 5000, "popularity": 1.0, "startYear": 2020, "genres": "Drame"})
+    df = pd.DataFrame({"name": [f"S{i}" for i in range(25)], "rating": [7 + i / 100 for i in range(25)],
+                       "votes": 5000, "popularity": 1.0, "start_year": 2020, "genres": "Drame"})
     assert len(ranking.top(df, genre_col="genres")) == ranking.TOP_N
-    infos = media.SERIES.top(df.assign(creators="c", cast="a", poster_path="p", overview="o", key="k"))
+    infos = media.SERIES.top(df.assign(creators="c", actors="a", poster_url="p", overview="o", trailer_url="k"))
     assert [i["Rang"] for i in infos] == list(range(1, 11)) and infos[0]["Titre"] == "S24"
     assert infos[0]["Votes"] == 5000
 
 
 def test_movies_use_their_own_column_names():
-    df = pd.DataFrame({"title_y": ["Heat", "Alien"], "genres_x": ["Crime, Thriller", "Horror"], "startYear": [1995, 1979],
-                       "averageRating": [8.3, 8.5], "numVotes": [700000, 900000], "popularity": [30.0, 40.0],
-                       "director": "d", "cast": "c", "poster_path": "p", "overview": "o", "key": "k"})
+    df = pd.DataFrame({"title": ["Heat", "Alien"], "genres": ["Crime, Thriller", "Horror"], "start_year": [1995, 1979],
+                       "rating": [8.3, 8.5], "votes": [700000, 900000], "popularity": [30.0, 40.0],
+                       "director": "d", "actors": "c", "poster_url": "p", "overview": "o", "trailer_url": "k"})
     infos = media.MOVIE.top(df, "Crime")
     assert [i["Titre"] for i in infos] == ["Heat"] and infos[0]["Rang"] == 1
     assert [i["Titre"] for i in media.MOVIE.top(df, None, "Années 1970")] == ["Alien"]

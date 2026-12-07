@@ -14,7 +14,7 @@ import personalized
 import ranking
 import semantic
 import similar
-from media import Kind
+from media import Kind, genre_label
 
 
 def show(kind: Kind, df: pd.DataFrame, selection: str) -> None:
@@ -62,8 +62,11 @@ def home(kind: Kind, df: pd.DataFrame) -> None:
 
 def by_genre(kind: Kind, df: pd.DataFrame) -> None:
     st.title(kind.genre_title)
-    genre_1 = st.selectbox("Sélectionner un genre :", ["", *kind.genres], key=f"genre1_{kind.key}")
-    genre_2 = st.selectbox("Sélectionner un deuxième genre (optionnel) :", ["", *kind.genres], key=f"genre2_{kind.key}")
+    # format_func : le menu affiche le nom français, mais la valeur choisie reste celle de la base (pour le filtre)
+    label = lambda genre: genre_label(genre) if genre else ""    # noqa: E731
+    genre_1 = st.selectbox("Sélectionner un genre :", ["", *kind.genres], format_func=label, key=f"genre1_{kind.key}")
+    genre_2 = st.selectbox("Sélectionner un deuxième genre (optionnel) :", ["", *kind.genres], format_func=label,
+                           key=f"genre2_{kind.key}")
     user_genres = [genre_1] + ([genre_2] if genre_2 else [])
     if "" in user_genres:
         st.write("Veuillez sélectionner au moins un genre pour voir les recommandations.")
@@ -76,16 +79,16 @@ def by_genre(kind: Kind, df: pd.DataFrame) -> None:
 def top10(kind: Kind, df: pd.DataFrame) -> None:
     """Un genre (facultatif), une période et un critère : sans rien choisir, le Top 10 de tous les titres."""
     st.title(f"Top 10 des {kind.plural}")
-    genre = st.pills("Genre (facultatif)", options=list(kind.genres), key=f"{kind.key}_top_genre")
+    genre = st.pills("Genre (facultatif)", options=list(kind.genres), format_func=genre_label, key=f"{kind.key}_top_genre")
     col_period, col_criterion = st.columns(2)
     with col_period:
-        period = st.selectbox("Période", ranking.period_options(df["startYear"]), key=f"{kind.key}_top_period")
+        period = st.selectbox("Période", ranking.period_options(df["start_year"]), key=f"{kind.key}_top_period")
     with col_criterion:
         criterion = st.radio("Classement", ranking.CRITERIA, horizontal=True, key=f"{kind.key}_top_criterion")
 
     results = kind.top(df, genre, period, criterion)
     if results:
-        st.caption(ranking.describe(genre, period, criterion))
+        st.caption(ranking.describe(genre_label(genre) if genre else genre, period, criterion))
         kind.display(results)
     else:
         st.write(kind.msg_top_empty)

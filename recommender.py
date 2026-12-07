@@ -66,7 +66,7 @@ class Recommender:
         self.quality = self._quality()
 
     def _quality(self) -> np.ndarray:
-        rating = pd.to_numeric(self.df.get("averageRating"), errors="coerce").fillna(6.5)
+        rating = pd.to_numeric(self.df.get("rating"), errors="coerce").fillna(6.5)
         popularity = pd.to_numeric(self.df.get("popularity"), errors="coerce").fillna(0)
         rating_n = ((rating - 6.0) / 4.0).clip(0, 1)
         popularity_n = popularity.rank(pct=True)

@@ -20,7 +20,7 @@ def _signature(df: pd.DataFrame, title_col: str) -> tuple[int, int]:
 @st.cache_resource(show_spinner="Préparation du moteur de recommandation…")
 def _engine(kind: str, signature: tuple, _df: pd.DataFrame) -> Recommender:
     spec = media.KINDS[kind]
-    return Recommender(_df, spec.title_col, spec.text_col, spec.genres_col, year_col="startYear")
+    return Recommender(_df, spec.title_col, spec.text_col, spec.genres_col, year_col="start_year")
 
 
 def engine_for(kind: str, df: pd.DataFrame) -> Recommender:
@@ -34,7 +34,7 @@ def show_for_you(kind: str, df: pd.DataFrame) -> None:
     engine = _engine(kind, _signature(df, spec.title_col), df)
 
     labels = {f"{title} ({int(year)})": (title, int(year))
-              for title, year in zip(engine.df[spec.title_col], engine.df["startYear"])}
+              for title, year in zip(engine.df[spec.title_col], engine.df["start_year"])}
     seeds = st.multiselect(f"Ajoutez des {spec.plural} que vous aimez", sorted(labels),
                            key=f"{kind}_seeds", placeholder="Tapez un titre…")
     liked = list(dict.fromkeys(mylist.items(kind) + [labels[s] for s in seeds if s in labels]))

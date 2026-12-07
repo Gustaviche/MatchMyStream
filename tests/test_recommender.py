@@ -19,15 +19,15 @@ DF = pd.DataFrame({
              "dinosaures parc île scientifiques"],
     "genres": ["Science Fiction, Adventure", "Science Fiction, Adventure", "Science Fiction, Adventure",
                "Romance, Comedy", "Romance, Comedy", "Science Fiction, Animation", "Adventure, Science Fiction"],
-    "startYear": [1977, 1980, 1983, 2010, 2012, 2019, 1993],
-    "averageRating": [8.0, 7.5, 7.0, 6.5, 6.8, 7.9, 7.6],
+    "start_year": [1977, 1980, 1983, 2010, 2012, 2019, 1993],
+    "rating": [8.0, 7.5, 7.0, 6.5, 6.8, 7.9, 7.6],
     "popularity": [90.0, 70.0, 60.0, 20.0, 15.0, 40.0, 80.0],
 })
 
 
 @pytest.fixture(scope="module")
 def engine():
-    return Recommender(DF, "title", "text", "genres", year_col="startYear")
+    return Recommender(DF, "title", "text", "genres", year_col="start_year")
 
 
 def test_liked_titles_are_never_recommended_and_reason_is_a_liked_title(engine):
@@ -62,7 +62,7 @@ def test_edge_cases(engine):
 @pytest.mark.skipif(not (ROOT / "df_films.csv").exists(), reason="CSV absents")
 def test_real_catalogue_franchise_and_speed():
     films = pd.read_csv(ROOT / "df_films.csv")
-    engine = Recommender(films, "title_y", "text_concat", "genres_x")
+    engine = Recommender(films, "title", "text_concat", "genres")
     top = [engine.titles[r["index"]] for r in engine.recommend(["Jurassic Park"], n=5)]
     assert "Jurassic World" in top and "Le monde perdu : Jurassic Park" in top
     anim = [engine.titles[r["index"]] for r in engine.recommend(["Toy Story"], n=3)]
@@ -70,8 +70,8 @@ def test_real_catalogue_franchise_and_speed():
 
 
 def test_titles_can_be_given_as_name_year_pairs():
-    homonyms = pd.concat([DF, DF.iloc[[0]].assign(startYear=2000)], ignore_index=True)   # deux "Space Wars 1"
-    engine = Recommender(homonyms, "title", "text", "genres", year_col="startYear")
+    homonyms = pd.concat([DF, DF.iloc[[0]].assign(start_year=2000)], ignore_index=True)   # deux "Space Wars 1"
+    engine = Recommender(homonyms, "title", "text", "genres", year_col="start_year")
     assert engine.index_of(("Space Wars 1", 1977)) == 0 and engine.index_of(("Space Wars 1", 2000)) == len(DF)
     assert engine.index_of("Space Wars 1") == 0 and engine.index_of(("Space Wars 1", 1999)) is None
     recs = engine.recommend([("Space Wars 1", 2000)], n=3)

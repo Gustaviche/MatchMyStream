@@ -137,7 +137,7 @@ def fallback_notice() -> str:
     return f"{base} ({reason})." if reason else f"{base}."
 
 
-def pick(df, matches, title_col: str, year_col: str = "startYear") -> list:
+def pick(df, matches, title_col: str, year_col: str = "start_year") -> list:
     """Lignes du catalogue correspondant aux résultats, dans l'ordre de similarité (titres inconnus ignorés)."""
     index = {(title, int(year)): i for i, (title, year) in enumerate(zip(df[title_col], df[year_col]))}
     return [df.iloc[index[(title, year)]] for title, year, _ in matches if (title, year) in index]

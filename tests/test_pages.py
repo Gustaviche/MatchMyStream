@@ -14,7 +14,7 @@ import pages  # noqa: E402
 class FakeStreamlit:
     def __init__(self, query="", genres=("", ""), pill=None):
         self.query, self.genres, self.pill = query, list(genres), pill
-        self.calls, self.selectbox_options = [], []
+        self.calls, self.selectbox_options, self.format_funcs = [], [], {}
 
     def __getattr__(self, name):
         def call(*args, **kwargs):
@@ -27,6 +27,7 @@ class FakeStreamlit:
 
     def selectbox(self, label, options=None, key=None, **kw):
         self.calls.append(("selectbox", (label, key)))
+        self.format_funcs[key] = kw.get("format_func")
         if "deuxième" in label:
             return self.genres[1]
         if "genre" in label:
@@ -35,6 +36,7 @@ class FakeStreamlit:
 
     def pills(self, label, options=None, key=None, **kw):
         self.calls.append(("pills", (label, key)))
+        self.format_funcs[key] = kw.get("format_func")
         return self.pill
 
     def radio(self, label, options=None, **kw):
@@ -52,15 +54,15 @@ class FakeStreamlit:
 
 def _padded(df, n=12):
     """Le TF-IDF/KNN veut au moins 10 titres : on complète avec des titres neutres."""
-    filler = pd.concat([df.iloc[[0]].assign(title_y=f"Filler {i}", text_concat="rien", lemmatized_text="rien", name=f"Filler {i}")
+    filler = pd.concat([df.iloc[[0]].assign(title=f"Filler {i}", text_concat="rien", lemmatized_text="rien", name=f"Filler {i}")
                         for i in range(n)], ignore_index=True)
     return pd.concat([df, filler], ignore_index=True)
 
 
 DF = pd.DataFrame({
-    "title_y": ["Heat", "Alien"], "genres_x": ["Crime, Thriller", "Horror"], "startYear": [1995, 1979],
-    "director": ["M", "R"], "cast": ["A", "S"], "averageRating": [8.3, 8.5], "numVotes": [100, 200], "popularity": [3.0, 4.0],
-    "poster_path": "p", "overview": "o", "key": "k", "text_concat": ["braquage", "monstre"]})
+    "title": ["Heat", "Alien"], "genres": ["Crime, Thriller", "Horror"], "start_year": [1995, 1979],
+    "director": ["M", "R"], "actors": ["A", "S"], "rating": [8.3, 8.5], "votes": [100, 200], "popularity": [3.0, 4.0],
+    "poster_url": "p", "overview": "o", "trailer_url": "k", "text_concat": ["braquage", "monstre"]})
 
 
 @pytest.fixture
@@ -129,7 +131,7 @@ def test_top10_shows_the_description_or_the_empty_message(setup):
     fake = make(pill="Horror")
     pages.top10(media.MOVIE, DF)
     assert fake.texts("title") == ["Top 10 des films"] and shown == [("display", 1)]
-    assert fake.texts("caption")[0].startswith("Les mieux notés · Horror")
+    assert fake.texts("caption")[0].startswith("Les mieux notés · Horreur")
     shown.clear()
     fake = make(pill="Western")
     pages.top10(media.MOVIE, DF)
@@ -150,3 +152,15 @@ def test_an_open_view_takes_precedence_over_the_menu_page(monkeypatch):
     monkeypatch.setattr(pages.people, "active", lambda kind: False)
     pages.show(media.SERIES, DF, "Accueil")
     assert calls[-1] == ("home", "series")
+
+
+def test_genre_menus_show_french_names_but_keep_the_database_values(setup):
+    make, _ = setup
+    fake = make(genres=("", ""))
+    pages.by_genre(media.MOVIE, DF)
+    pick = fake.format_funcs["genre1_movie"]
+    assert pick("Horror") == "Horreur" and pick("") == ""
+    assert fake.format_funcs["genre2_movie"]("Science Fiction") == "Science-Fiction"
+    fake = make(pill=None)
+    pages.top10(media.MOVIE, DF)
+    assert fake.format_funcs["movie_top_genre"]("Comedy") == "Comédie"

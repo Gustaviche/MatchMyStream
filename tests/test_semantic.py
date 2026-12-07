@@ -128,16 +128,16 @@ def test_empty_query_does_nothing(sem):
 
 
 def test_pick_follows_similarity_order_and_distinguishes_homonyms():
-    df = pd.DataFrame({"title_y": ["Evil Dead", "Evil Dead", "Heat"], "startYear": [1981, 2013, 1995]})
+    df = pd.DataFrame({"title": ["Evil Dead", "Evil Dead", "Heat"], "start_year": [1981, 2013, 1995]})
     matches = [("Evil Dead", 2013, 0.9), ("Inconnu", 2020, 0.8), ("Heat", 1995, 0.7), ("Evil Dead", 1981, 0.6)]
-    rows = semantic.pick(df, matches, "title_y")
-    assert [(r["title_y"], r["startYear"]) for r in rows] == [("Evil Dead", 2013), ("Heat", 1995), ("Evil Dead", 1981)]
+    rows = semantic.pick(df, matches, "title")
+    assert [(r["title"], r["start_year"]) for r in rows] == [("Evil Dead", 2013), ("Heat", 1995), ("Evil Dead", 1981)]
 
 
 def test_film_wrapper_returns_none_when_unavailable_and_info_dicts_otherwise(monkeypatch):
     import media
-    df = pd.DataFrame([{"title_y": "Heat", "genres_x": "Crime", "startYear": 1995, "director": "M. Mann", "cast": "Al Pacino",
-                        "averageRating": 8.3, "popularity": 30.0, "poster_path": "p", "overview": "o", "key": "k"}])
+    df = pd.DataFrame([{"title": "Heat", "genres": "Crime", "start_year": 1995, "director": "M. Mann", "actors": "Al Pacino",
+                        "rating": 8.3, "popularity": 30.0, "poster_url": "p", "overview": "o", "trailer_url": "k"}])
     monkeypatch.setattr(semantic, "search", lambda kind, q, n: None)
     assert media.MOVIE.search_semantic(df, "braquage") is None
     monkeypatch.setattr(semantic, "search", lambda kind, q, n: [("Heat", 1995, 0.9)])
@@ -236,10 +236,12 @@ def test_rest_update_and_rpc():
 
 
 def test_catalog_never_downloads_the_embedding_column():
-    for table, rename in (("movies", db._MOVIE_COLUMNS), ("series", db._SERIES_COLUMNS)):
+    used = {"movies": {"title", "start_year", "genres", "actors", "runtime_minutes", "rating", "votes", "poster_url", "trailer_url"},
+            "series": {"name", "start_year", "end_year", "genres", "actors", "rating", "votes", "poster_url", "trailer_url"}}
+    for table in ("movies", "series"):
         columns = db._CATALOG_COLUMNS[table].split(",")
         assert "embedding" not in columns
-        assert set(rename) <= set(columns)                  # toutes les colonnes renommées sont bien lues
+        assert used[table] <= set(columns)                  # les colonnes que l'app affiche sont bien lues
 
 
 # ------------------------------------------------------------------ repli par mots-clés

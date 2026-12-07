@@ -84,9 +84,9 @@ def test_close_similar(nav):
 
 # ------------------------------------------------------------------ similar.py
 FILMS = pd.DataFrame({
-    "title_y": ["Dune", "Dune : Deuxième partie", "Heat", "Alien"], "startYear": [1984, 2024, 1995, 1979],
-    "genres_x": ["SF"] * 4, "director": ["a"] * 4, "cast": ["b"] * 4, "averageRating": [6.5, 8.5, 8.3, 8.5],
-    "popularity": [1.0] * 4, "poster_path": ["p"] * 4, "overview": ["o"] * 4, "key": ["k"] * 4})
+    "title": ["Dune", "Dune : Deuxième partie", "Heat", "Alien"], "start_year": [1984, 2024, 1995, 1979],
+    "genres": ["SF"] * 4, "director": ["a"] * 4, "actors": ["b"] * 4, "rating": [6.5, 8.5, 8.3, 8.5],
+    "popularity": [1.0] * 4, "poster_url": ["p"] * 4, "overview": ["o"] * 4, "trailer_url": ["k"] * 4})
 
 
 def test_neighbours_use_vectors_when_available(monkeypatch):

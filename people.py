@@ -23,7 +23,7 @@ def _has_name(column: pd.Series, name: str) -> pd.Series:
 
 
 def credits(df: pd.DataFrame, name: str, *, director_col: str, cast_col: str, director_label: str,
-            title_col: str, year_col: str = "startYear", exclude: tuple[str, int] | None = None) -> pd.DataFrame:
+            title_col: str, year_col: str = "start_year", exclude: tuple[str, int] | None = None) -> pd.DataFrame:
     """Titres du catalogue où la personne figure, avec une colonne « _role » (« Réalisateur », « Acteur »…).
 
     `exclude` = (titre, année) du titre d'où l'on vient : on cherche « les autres ».
@@ -57,7 +57,7 @@ def show(kind: str, df: pd.DataFrame) -> None:
         browse.close_person(kind)
         st.rerun()
     st.title(name)
-    found = credits(df, name, director_col=spec.director_col, cast_col="cast", director_label=spec.creator_label,
+    found = credits(df, name, director_col=spec.director_col, cast_col="actors", director_label=spec.creator_label,
                     title_col=spec.title_col, exclude=(origin_title, origin_year))
     if found.empty:
         st.write(f"Aucun autre titre de {name} dans le catalogue (en dehors de « {origin_title} »).")

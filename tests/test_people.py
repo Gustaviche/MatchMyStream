@@ -12,17 +12,17 @@ import browse  # noqa: E402
 import people  # noqa: E402
 
 FILMS = pd.DataFrame({
-    "title_y": ["Heat", "Collateral", "Le Parrain", "Gran Torino", "Sans nom"],
-    "startYear": [1995, 2004, 1972, 2008, 2000],
+    "title": ["Heat", "Collateral", "Le Parrain", "Gran Torino", "Sans nom"],
+    "start_year": [1995, 2004, 1972, 2008, 2000],
     "director": ["Michael Mann", "Michael Mann", "Francis Ford Coppola", "Clint Eastwood", None],
-    "cast": ["Al Pacino, Robert De Niro", "Tom Cruise, Jamie Foxx", "Marlon Brando, Al Pacino",
+    "actors": ["Al Pacino, Robert De Niro", "Tom Cruise, Jamie Foxx", "Marlon Brando, Al Pacino",
              "Clint Eastwood, Bee Vang", None],
 })
 
 
 def credits(name, exclude=None):
-    return people.credits(FILMS, name, director_col="director", cast_col="cast", director_label="Réalisateur",
-                          title_col="title_y", exclude=exclude)
+    return people.credits(FILMS, name, director_col="director", cast_col="actors", director_label="Réalisateur",
+                          title_col="title", exclude=exclude)
 
 
 def test_split_names_handles_spaces_and_missing_values():
@@ -36,21 +36,21 @@ def test_split_names_drops_repeated_names_keeping_the_order():
 
 def test_credits_find_a_person_as_actor_or_director_with_the_role():
     found = credits("Al Pacino")
-    assert list(found["title_y"]) == ["Heat", "Le Parrain"] and set(found["_role"]) == {"Acteur"}
+    assert list(found["title"]) == ["Heat", "Le Parrain"] and set(found["_role"]) == {"Acteur"}
     found = credits("Michael Mann")
-    assert list(found["title_y"]) == ["Heat", "Collateral"] and set(found["_role"]) == {"Réalisateur"}
+    assert list(found["title"]) == ["Heat", "Collateral"] and set(found["_role"]) == {"Réalisateur"}
     found = credits("Clint Eastwood")
     assert list(found["_role"]) == ["Réalisateur et acteur"]
 
 
 def test_credits_match_whole_names_and_ignore_case():
-    assert list(credits("al pacino")["title_y"]) == ["Heat", "Le Parrain"]
+    assert list(credits("al pacino")["title"]) == ["Heat", "Le Parrain"]
     assert credits("Pacino").empty and credits("Al").empty          # pas de correspondance partielle
     assert credits("Inconnu").empty
 
 
 def test_credits_can_leave_out_the_title_we_came_from():
-    assert list(credits("Al Pacino", exclude=("Heat", 1995))["title_y"]) == ["Le Parrain"]
+    assert list(credits("Al Pacino", exclude=("Heat", 1995))["title"]) == ["Le Parrain"]
     assert len(credits("Al Pacino", exclude=("Heat", 1996))) == 2     # même titre, autre année : conservé
 
 
@@ -160,6 +160,6 @@ def test_a_name_that_is_both_director_and_actor_gets_one_button_per_role(fake):
 
 def test_catalog_names_are_cleaned_when_loaded():
     import db
-    df = pd.DataFrame({"director": ["A, A", None], "cast": ["X, Y, X, Z", "Solo"], "title_y": ["t1", "t2"]})
+    df = pd.DataFrame({"director": ["A, A", None], "actors": ["X, Y, X, Z", "Solo"], "title": ["t1", "t2"]})
     cleaned = db.clean_names(df)
-    assert list(cleaned["cast"]) == ["X, Y, Z", "Solo"] and list(cleaned["director"])[0] == "A" and pd.isna(cleaned["director"][1])
+    assert list(cleaned["actors"]) == ["X, Y, Z", "Solo"] and list(cleaned["director"])[0] == "A" and pd.isna(cleaned["director"][1])
