@@ -29,3 +29,48 @@ def test_already_renamed_columns_are_left_alone():
 def test_duplicate_names_are_removed_from_the_actors_column():
     cleaned = db.clean_names(pd.DataFrame({"actors": ["X, Y, X, Z"], "director": ["A, A"]}))
     assert list(cleaned["actors"]) == ["X, Y, Z"] and list(cleaned["director"]) == ["A"]
+
+
+def _memoize_like_streamlit(func):
+    """Comme st.cache_data : le résultat est gardé tant que les arguments sont les mêmes."""
+    cache = {}
+
+    def wrapper(*args):
+        if args not in cache:
+            cache[args] = func(*args)
+        return cache[args]
+    return wrapper
+
+
+def test_the_cached_catalogue_is_reloaded_when_the_column_list_changes(monkeypatch):
+    """Régression : après un renommage de colonnes, l'appli déjà démarrée servait le catalogue aux anciens noms."""
+    asked = []
+
+    class FakeREST:
+        def __init__(self, url, key):
+            pass
+
+        def select_all(self, table, columns):
+            asked.append(columns)
+            return [{column: 1 for column in columns.split(",")}]
+
+    monkeypatch.setattr(db, "credentials", lambda: ("url", "key"))
+    monkeypatch.setattr(db, "SupabaseREST", FakeREST)
+    monkeypatch.setattr(db, "_fetch", _memoize_like_streamlit(db._fetch))
+    monkeypatch.setitem(db._CATALOG_COLUMNS, "movies", "id,title,rating")
+    assert "rating" in db.load_movies().columns
+    assert "rating" in db.load_movies().columns and len(asked) == 1       # même colonnes : servi par le cache
+    monkeypatch.setitem(db._CATALOG_COLUMNS, "movies", "id,title,imdb_rating")
+    fresh = db.load_movies()
+    assert "imdb_rating" in fresh.columns and "rating" not in fresh.columns and len(asked) == 2
+
+
+def test_the_cached_csv_is_reread_when_the_renaming_table_changes(monkeypatch, tmp_path):
+    (tmp_path / "films.csv").write_text("averageRating\n8.0\n", encoding="utf-8")
+    monkeypatch.setattr(db, "ROOT", tmp_path)
+    monkeypatch.setattr(db, "_read_csv", _memoize_like_streamlit(db._read_csv))
+    monkeypatch.setattr(db, "credentials", lambda: (None, None))
+    monkeypatch.setattr(db, "CSV_COLUMNS", {"averageRating": "rating"})
+    assert list(db._load("movies", "films.csv").columns) == ["rating"]
+    monkeypatch.setattr(db, "CSV_COLUMNS", {"averageRating": "imdb_rating"})
+    assert list(db._load("movies", "films.csv").columns) == ["imdb_rating"]

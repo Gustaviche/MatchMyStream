@@ -57,10 +57,14 @@ def credentials() -> tuple[str | None, str | None]:
         return os.environ.get("SUPABASE_URL"), os.environ.get("SUPABASE_ANON_KEY")
 
 
+# Les fonctions en cache reçoivent la liste des colonnes / la table de renommage en argument : Streamlit ne clé son cache
+# que sur le code de la fonction et ses arguments, pas sur les constantes du module. Sans cela, après un renommage de
+# colonnes, une appli déjà démarrée garderait en cache (une heure, ou jusqu'au redémarrage pour les CSV) un catalogue
+# aux anciens noms et planterait (KeyError) alors que le code est à jour.
 @st.cache_data(ttl=3600, show_spinner="Chargement du catalogue…")
-def _fetch(table: str) -> pd.DataFrame:
+def _fetch(table: str, columns: str) -> pd.DataFrame:
     url, key = credentials()
-    rows = SupabaseREST(url, key).select_all(table, columns=_CATALOG_COLUMNS[table])
+    rows = SupabaseREST(url, key).select_all(table, columns=columns)
     df = pd.DataFrame(rows)
     if df.empty:
         raise RuntimeError(f"La table {table} est vide.")
@@ -91,24 +95,24 @@ def clean_names(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
-def rename_csv_columns(df: pd.DataFrame) -> pd.DataFrame:
+def rename_csv_columns(df: pd.DataFrame, mapping: dict[str, str] | None = None) -> pd.DataFrame:
     """Donne aux colonnes d'un CSV de secours les noms de la base."""
-    return df.rename(columns=CSV_COLUMNS)
+    return df.rename(columns=CSV_COLUMNS if mapping is None else mapping)
 
 
 @st.cache_data(show_spinner=False)
-def _read_csv(name: str) -> pd.DataFrame:
-    return clean_names(rename_csv_columns(pd.read_csv(ROOT / name)))
+def _read_csv(name: str, renames: tuple[tuple[str, str], ...]) -> pd.DataFrame:
+    return clean_names(rename_csv_columns(pd.read_csv(ROOT / name), dict(renames)))
 
 
 def _load(table: str, csv_name: str) -> pd.DataFrame:
     url, key = credentials()
     if url and key:
         try:
-            return _fetch(table)
+            return _fetch(table, _CATALOG_COLUMNS[table])
         except Exception as exc:  # base injoignable, table vide...
             st.warning(f"Base de données indisponible ({exc}). Données locales (CSV) utilisées.")
-    return _read_csv(csv_name)
+    return _read_csv(csv_name, tuple(CSV_COLUMNS.items()))
 
 
 def load_movies() -> pd.DataFrame:

@@ -1,0 +1,50 @@
+name: Garder l'app Streamlit éveillée
+
+# Streamlit Community Cloud endort l'app après ~12 h sans visite. Ce workflow la visite dans un vrai navigateur,
+# 3 fois par jour (toutes les 8 h) ; si elle dort, il clique sur « Yes, get this app back up! ».
+# (La base Supabase n'a pas besoin de son propre appel : l'app lit le catalogue à chaque réveil ou toutes les heures.)
+#
+# Secret à créer : GitHub > Settings > Secrets and variables > Actions > New repository secret
+#   APP_URL = l'adresse de l'app (https://....streamlit.app)
+
+on:
+  schedule:
+    - cron: "17 */8 * * *"      # 3 fois par jour, à 17 min (heure UTC)
+  workflow_dispatch:             # bouton « Run workflow » pour lancer à la main
+
+permissions:
+  contents: read
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      APP_URL: ${{ secrets.APP_URL }}
+    steps:
+      - name: Vérifier que le secret existe
+        run: |
+          if [ -z "$APP_URL" ]; then echo "::error::Le secret APP_URL est manquant"; exit 1; fi
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Installer le navigateur
+        run: |
+          pip install playwright
+          playwright install --with-deps chromium
+
+      - name: Visiter l'app
+        run: python scripts/wake_streamlit_app.py
+
+      - name: Garder la capture d'écran
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: capture-visite
+          path: wake_app.png
+          if-no-files-found: ignore
+          retention-days: 7
