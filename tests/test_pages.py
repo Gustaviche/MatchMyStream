@@ -54,15 +54,15 @@ class FakeStreamlit:
 
 def _padded(df, n=12):
     """Le TF-IDF/KNN veut au moins 10 titres : on complète avec des titres neutres."""
-    filler = pd.concat([df.iloc[[0]].assign(title=f"Filler {i}", text_concat="rien", lemmatized_text="rien", name=f"Filler {i}")
+    filler = pd.concat([df.iloc[[0]].assign(title=f"Filler {i}", search_text="rien", lemmatized_text="rien")
                         for i in range(n)], ignore_index=True)
     return pd.concat([df, filler], ignore_index=True)
 
 
 DF = pd.DataFrame({
     "title": ["Heat", "Alien"], "genres": ["Crime, Thriller", "Horror"], "start_year": [1995, 1979],
-    "director": ["M", "R"], "actors": ["A", "S"], "rating": [8.3, 8.5], "votes": [100, 200], "popularity": [3.0, 4.0],
-    "poster_url": "p", "overview": "o", "trailer_url": "k", "text_concat": ["braquage", "monstre"]})
+    "director": ["M", "R"], "actors": ["A", "S"], "imdb_rating": [8.3, 8.5], "imdb_votes": [100, 200], "popularity": [3.0, 4.0],
+    "poster_url": "p", "overview": "o", "trailer_url": "k", "search_text": ["braquage", "monstre"]})
 
 
 @pytest.fixture
@@ -109,7 +109,7 @@ def test_home_falls_back_to_keywords_with_the_reason(setup, monkeypatch):
     assert fake.texts("caption") == ["Recherche par mots-clés : indisponible (raison)."]
     assert shown == [("display", 1)] and not fake.texts("write")                       # « Heat » trouvé
     fake = make(query="zzzzzz")
-    series = pd.DataFrame({**DF.to_dict("list"), "lemmatized_text": ["a", "b"], "name": ["Dark", "Friends"],
+    series = pd.DataFrame({**DF.to_dict("list"), "lemmatized_text": ["a", "b"], "title": ["Dark", "Friends"],
                            "genres": ["Drame", "Comédie"], "creators": ["x", "y"]})
     pages.home(media.SERIES, _padded(series))
     assert fake.texts("write") == ["Aucune série trouvée, veuillez écrire d'autres mots-clés."]

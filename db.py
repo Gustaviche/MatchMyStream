@@ -1,7 +1,7 @@
 """Accès aux données de l'app : Supabase en priorité, CSV locaux en secours.
 
-Les DataFrames renvoyés ont exactement les noms de colonnes de la base (title, start_year, genres, actors, rating,
-votes, poster_url, trailer_url...). Seuls les CSV de secours gardent les anciens noms (title_y, startYear, cast...) :
+Les DataFrames renvoyés ont exactement les noms de colonnes de la base (title, start_year, genres, actors, imdb_rating,
+imdb_votes, poster_url, trailer_url...). Seuls les CSV de secours gardent les anciens noms (title_y, startYear, cast...) :
 ils sont renommés à la lecture, voir CSV_COLUMNS.
 media.py est le seul endroit qui connaît les colonnes propres à chaque type (une « fiche d'identité » par type).
 """
@@ -25,23 +25,28 @@ CSV_COLUMNS = {
     "endYear": "end_year",
     "runtimeMinutes": "runtime_minutes",
     "cast": "actors",
-    "averageRating": "rating",
-    "numVotes": "votes",
+    "averageRating": "imdb_rating",
+    "numVotes": "imdb_votes",
     "poster_path": "poster_url",
     "key": "trailer_url",
+    "text_concat": "search_text",
+    "name": "title",                              # séries
+    "country_names": "countries",
+    "runtimes": "episode_runtimes",
+    "actor_popularity": "average_popularity_cast",
 }
 # Colonnes lues dans la base. Liste explicite : « * » ramènerait aussi la colonne embedding
 # (384 nombres par ligne), inutile pour l'affichage et très lourde.
 _CATALOG_COLUMNS = {
     "movies": "id,tmdb_id,imdb_id,title,start_year,release_date,director,actors,overview,genres,runtime_minutes,"
-              "rating,votes,original_language,average_popularity_cast,average_popularity_director,popularity,"
-              "poster_url,trailer_url,text_concat",
-    "series": "id,tmdb_id,imdb_id,name,start_year,end_year,in_production,creators,actors,overview,genres,"
-              "country_names,runtimes,actor_popularity,number_of_seasons,number_of_episodes,rating,votes,popularity,"
-              "poster_url,trailer_url,text_concat,lemmatized_text",
+              "imdb_rating,imdb_votes,original_language,average_popularity_cast,average_popularity_director,popularity,"
+              "poster_url,trailer_url,search_text",
+    "series": "id,tmdb_id,imdb_id,title,start_year,end_year,in_production,creators,actors,overview,genres,"
+              "countries,episode_runtimes,average_popularity_cast,number_of_seasons,number_of_episodes,imdb_rating,"
+              "imdb_votes,popularity,poster_url,trailer_url,search_text,lemmatized_text",
 }
 # colonnes texte qui ne doivent jamais être nulles (le TF-IDF plante sur None)
-_TEXT_COLUMNS = ("text_concat", "lemmatized_text")
+_TEXT_COLUMNS = ("search_text", "lemmatized_text")
 
 
 def credentials() -> tuple[str | None, str | None]:

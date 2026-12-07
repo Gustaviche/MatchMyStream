@@ -97,7 +97,7 @@ class Kind:
             'Année de sortie': row['start_year'],
             'Réalisateur': row[self.director_col],
             'Acteurs': row['actors'],
-            'Note moyenne': row['rating'],
+            'Note moyenne': row['imdb_rating'],
             'Popularité': row['popularity'],
             'Affiche': row['poster_url'],
             'Synopsis': row['overview'],
@@ -113,7 +113,7 @@ class Kind:
     def top(self, df: pd.DataFrame, genre=None, period=ranking.ALL_PERIODS, criterion=ranking.BEST) -> list[dict]:
         """Top 10 (genre et période facultatifs), avec le rang pour l'affichage."""
         top = ranking.top(df, genre_col=self.genres_col, genre=genre, period=period, criterion=criterion)
-        return [{**self.info(row), 'Rang': rank, 'Votes': row.get('votes')}
+        return [{**self.info(row), 'Rang': rank, 'Votes': row.get('imdb_votes')}
                 for rank, (_, row) in enumerate(top.iterrows(), start=1)]
 
     # ------------------------------------------------------------------ recherche
@@ -249,7 +249,7 @@ class Kind:
 
 
 MOVIE = Kind(
-    key="movie", title_col="title", genres_col="genres", director_col="director", text_col="text_concat",
+    key="movie", title_col="title", genres_col="genres", director_col="director", text_col="search_text",
     # valeurs de la base (anglais), rangées dans l'ordre alphabétique de leur nom français (voir GENRE_FR)
     genres=("Action", "Animation", "Adventure", "Comedy", "Crime", "Documentary", "Drama", "Family", "Fantasy", "War",
             "History", "Horror", "Music", "Mystery", "Romance", "Science Fiction", "Thriller", "Western"),
@@ -267,7 +267,7 @@ MOVIE = Kind(
 )
 
 SERIES = Kind(
-    key="series", title_col="name", genres_col="genres", director_col="creators", text_col="lemmatized_text",
+    key="series", title_col="title", genres_col="genres", director_col="creators", text_col="lemmatized_text",
     genres=("Action & Adventure", "Animation", "Comédie", "Crime", "Documentaire", "Drame", "Kids", "Familial", "Soap",
             "War & Politics", "Mystère", "Science-Fiction & Fantastique", "Talk", "Reality", "Western"),
     noun="série", plural="séries", creator_label="Créateur", list_creator_label="Créateurs",

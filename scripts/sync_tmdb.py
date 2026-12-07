@@ -3,7 +3,7 @@
 
 Reprend la méthode du notebook d'origine : sélection via /discover (langues en + fr),
 détails en fr-FR, bande-annonce YouTube, note et nombre de votes IMDB (via
-title.ratings.tsv.gz), texte indexé (text_concat) et lemmatisation spaCy pour les séries.
+title.ratings.tsv.gz), texte indexé (search_text) et lemmatisation spaCy pour les séries.
 
 Usage :
     python scripts/sync_tmdb.py --dry-run                  # liste ce qui serait ajouté
@@ -181,15 +181,15 @@ def build_movie_row(d: dict, genres_en: dict[int, str], imdb: tuple[float, int])
         "overview": overview,
         "genres": genres,
         "runtime_minutes": d.get("runtime") or None,
-        "rating": imdb[0],
-        "votes": imdb[1],
+        "imdb_rating": imdb[0],
+        "imdb_votes": imdb[1],
         "original_language": d.get("original_language"),
         "average_popularity_cast": _avg_popularity(cast),
         "average_popularity_director": _avg_popularity(directors),
         "popularity": d.get("popularity"),
         "poster_url": IMG + d["poster_path"],
         "trailer_url": pick_trailer(d.get("videos")),
-        "text_concat": join_text(title, overview, genres, director, actors),
+        "search_text": join_text(title, overview, genres, director, actors),
         "updated_at": _now(),
     }
 
@@ -219,7 +219,7 @@ def build_series_row(d: dict, imdb: tuple[float, int], lemmatize=None) -> dict |
     return {
         "tmdb_id": d["id"],
         "imdb_id": (d.get("external_ids") or {}).get("imdb_id"),
-        "name": name,
+        "title": name,
         "start_year": int(first[:4]),
         "end_year": int(last[:4]) if len(last) >= 4 else None,
         "in_production": d.get("in_production"),
@@ -227,17 +227,17 @@ def build_series_row(d: dict, imdb: tuple[float, int], lemmatize=None) -> dict |
         "actors": actors or None,
         "overview": overview or None,
         "genres": genres,
-        "country_names": countries or None,
-        "runtimes": _episode_runtimes(d),
-        "actor_popularity": _avg_popularity(cast),
+        "countries": countries or None,
+        "episode_runtimes": _episode_runtimes(d),
+        "average_popularity_cast": _avg_popularity(cast),
         "number_of_seasons": d.get("number_of_seasons"),
         "number_of_episodes": d.get("number_of_episodes"),
-        "rating": imdb[0],
-        "votes": imdb[1],
+        "imdb_rating": imdb[0],
+        "imdb_votes": imdb[1],
         "popularity": d.get("popularity"),
         "poster_url": IMG + d["poster_path"],
         "trailer_url": pick_trailer(d.get("videos")),
-        "text_concat": text,
+        "search_text": text,
         "lemmatized_text": lemmatize(text) if lemmatize else text,
         "updated_at": _now(),
     }
@@ -249,7 +249,7 @@ def make_lemmatizer():
         import spacy
         nlp = spacy.load("fr_core_news_sm")
     except Exception:
-        print("spaCy / fr_core_news_sm absent : lemmatized_text = text_concat "
+        print("spaCy / fr_core_news_sm absent : lemmatized_text = search_text "
               "(pip install spacy && python -m spacy download fr_core_news_sm).")
         return None
     return lambda text: " ".join(tok.lemma_ for tok in nlp(text))
@@ -391,10 +391,10 @@ def main() -> None:
         jobs.append(("series", sync_series(tmdb, db, ratings, args)))
 
     for table, rows in jobs:
-        label = "title" if table == "movies" else "name"
+        label = "title"
         print(f"\n{table} : {len(rows)} ligne(s) à écrire")
         for r in rows[:15]:
-            print(f"  - {r[label]} ({r['start_year']})  IMDB {r['rating']} / {r['votes']} votes")
+            print(f"  - {r[label]} ({r['start_year']})  IMDB {r['imdb_rating']} / {r['imdb_votes']} votes")
         if rows and not args.dry_run:
             db.upsert(table, rows, on_conflict="tmdb_id")
             print(f"  -> {len(rows)} ligne(s) écrites dans {table}")

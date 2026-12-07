@@ -38,7 +38,7 @@ QUERIES = [
     "série fantastique avec des dragons", "un film qui fait pleurer", "course-poursuite en voiture", "huis clos angoissant",
     "série sur la politique américaine", "western crépusculaire",
 ]
-FUNCTIONS = (("match_movies", "title"), ("match_series", "name"))
+FUNCTIONS = (("match_movies", "title"), ("match_series", "title"))
 
 
 def rss_mb() -> float:

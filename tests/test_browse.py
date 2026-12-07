@@ -28,7 +28,7 @@ DF = pd.DataFrame({
     "name": ["B", "A", "C", "D"],
     "genres": ["Action & Adventure, Drame", "Action", "Drame", None],
     "start_year": [2010, 2020, 2020, 1999],
-    "rating": [7.0, 8.0, 6.5, 9.0],
+    "imdb_rating": [7.0, 8.0, 6.5, 9.0],
     "popularity": [10.0, 30.0, 20.0, 5.0],
 })
 

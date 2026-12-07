@@ -25,12 +25,12 @@ sys.path.insert(0, str(ROOT))
 import embeddings  # noqa: E402
 from supabase_rest import from_env  # noqa: E402
 
-TABLES = {"movies": "title", "series": "name"}
+TABLES = {"movies": "title", "series": "title"}
 
 
 def pending_rows(db, table: str, recompute: bool, limit: int | None) -> list[dict]:
     """Lignes à traiter, lues en une fois (la liste ne bouge pas pendant les mises à jour)."""
-    params = {"select": f"id,{TABLES[table]},text_concat", "order": "id"}
+    params = {"select": f"id,{TABLES[table]},search_text", "order": "id"}
     if not recompute:
         params["embedding"] = "is.null"
     rows, offset = [], 0
@@ -40,7 +40,7 @@ def pending_rows(db, table: str, recompute: bool, limit: int | None) -> list[dic
         if len(page) < 1000:
             break
         offset += 1000
-    rows = [r for r in rows if (r.get("text_concat") or "").strip()]
+    rows = [r for r in rows if (r.get("search_text") or "").strip()]
     return rows[:limit] if limit else rows
 
 
@@ -53,7 +53,7 @@ def embed_table(db, model, table: str, args) -> int:
     done = 0
     for i in range(0, len(rows), args.batch_size):
         batch = rows[i:i + args.batch_size]
-        vectors = embeddings.encode(model, [r["text_concat"] for r in batch], embeddings.PASSAGE_PREFIX,
+        vectors = embeddings.encode(model, [r["search_text"] for r in batch], embeddings.PASSAGE_PREFIX,
                                     batch_size=args.batch_size)
         for row, vector in zip(batch, vectors):
             db.update(table, {"embedding": embeddings.vector_literal(vector)}, id=f"eq.{row['id']}")

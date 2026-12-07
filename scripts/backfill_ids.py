@@ -9,7 +9,7 @@ Règles de sécurité :
     réalisateur différent, tmdb_id déjà pris par une autre ligne) rien n'est écrit : le cas va dans le rapport, avec
     les candidats examinés ;
   * un imdb_id déjà en base qui contredit TMDB n'est pas écrasé : il est signalé dans le rapport ;
-  * text_concat, lemmatized_text et les vecteurs ne sont pas touchés ;
+  * search_text, lemmatized_text et les vecteurs ne sont pas touchés ;
   * chaque écriture est notée dans .cache/backfill_journal.jsonl (ligne, colonnes remplies, valeurs) : comme on ne
     remplit que des cases vides, annuler = remettre ces colonnes à NULL pour ces lignes.
 
@@ -49,10 +49,10 @@ JOURNAL_FILE = ROOT / ".cache" / "backfill_journal.jsonl"   # une ligne par écr
 FILLABLE = {
     "movies": ("tmdb_id", "imdb_id", "release_date", "trailer_url", "runtime_minutes", "director", "actors",
                "overview", "original_language", "average_popularity_cast", "average_popularity_director"),
-    "series": ("imdb_id", "creators", "actors", "overview", "runtimes", "trailer_url", "country_names",
-               "actor_popularity"),
+    "series": ("imdb_id", "creators", "actors", "overview", "episode_runtimes", "trailer_url", "countries",
+               "average_popularity_cast"),
 }
-TITLE_COLUMN = {"movies": "title", "series": "name"}
+TITLE_COLUMN = {"movies": "title", "series": "title"}
 # Colonnes lues dans la base : de quoi identifier la ligne + celles qu'on a le droit de remplir.
 # tmdb_id doit toujours en faire partie, même pour les séries (où on ne le remplit pas).
 READ_COLUMNS = {table: tuple(dict.fromkeys(("id", TITLE_COLUMN[table], "start_year", "tmdb_id", *FILLABLE[table])))
@@ -97,10 +97,10 @@ def series_values(d: dict) -> dict:
         "creators": sync_tmdb._names(d.get("created_by") or []) or None,
         "actors": sync_tmdb._names(cast) or None,
         "overview": (d.get("overview") or "").strip() or None,
-        "runtimes": sync_tmdb._episode_runtimes(d),
+        "episode_runtimes": sync_tmdb._episode_runtimes(d),
         "trailer_url": sync_tmdb.pick_trailer(d.get("videos")),
-        "country_names": countries or None,
-        "actor_popularity": sync_tmdb._avg_popularity(cast),
+        "countries": countries or None,
+        "average_popularity_cast": sync_tmdb._avg_popularity(cast),
     }
 
 

@@ -114,7 +114,7 @@ def test_build_movie_row_matches_csv_conventions():
     assert row["genres"] == "Science Fiction, Adventure"                  # anglais, comme df_films.csv
     assert row["actors"].count(",") == 9                                   # 10 acteurs max
     assert row["director"] == "Denis V" and row["start_year"] == 2025
-    assert row["text_concat"].startswith("Dune Sur Arrakis. Science Fiction, Adventure Denis V Acteur 0")
+    assert row["search_text"].startswith("Dune Sur Arrakis. Science Fiction, Adventure Denis V Acteur 0")
     assert row["poster_url"] == "https://image.tmdb.org/t/p/w500/p.jpg"
     assert row["average_popularity_cast"] == 4.5 and row["trailer_url"].endswith("abc")
     assert sync.build_movie_row({**MOVIE, "overview": ""}, GENRES_EN, (8.5, 1)) is None
@@ -132,10 +132,10 @@ SERIES = {
 
 def test_build_series_row_matches_csv_conventions():
     row = sync.build_series_row(SERIES, (7.9, 5000), lemmatize=str.lower)
-    assert row["country_names"] == "États-Unis, ZZ" and row["runtimes"] == "52"
-    assert (row["start_year"], row["end_year"]) == (2025, 2026) and row["actor_popularity"] == 3.0
-    assert row["text_concat"] == "Serie Test Jane A, B Un pitch. Drame États-Unis, ZZ"
-    assert row["lemmatized_text"] == row["text_concat"].lower()
+    assert row["countries"] == "États-Unis, ZZ" and row["episode_runtimes"] == "52"
+    assert (row["start_year"], row["end_year"]) == (2025, 2026) and row["average_popularity_cast"] == 3.0
+    assert row["search_text"] == "Serie Test Jane A, B Un pitch. Drame États-Unis, ZZ"
+    assert row["lemmatized_text"] == row["search_text"].lower()
 
 
 # ------------------------------------------------------------------ flux complet simulé

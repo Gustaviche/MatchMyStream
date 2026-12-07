@@ -20,7 +20,7 @@ DF = pd.DataFrame({
     "genres": ["Science Fiction, Adventure", "Science Fiction, Adventure", "Science Fiction, Adventure",
                "Romance, Comedy", "Romance, Comedy", "Science Fiction, Animation", "Adventure, Science Fiction"],
     "start_year": [1977, 1980, 1983, 2010, 2012, 2019, 1993],
-    "rating": [8.0, 7.5, 7.0, 6.5, 6.8, 7.9, 7.6],
+    "imdb_rating": [8.0, 7.5, 7.0, 6.5, 6.8, 7.9, 7.6],
     "popularity": [90.0, 70.0, 60.0, 20.0, 15.0, 40.0, 80.0],
 })
 
@@ -62,7 +62,7 @@ def test_edge_cases(engine):
 @pytest.mark.skipif(not (ROOT / "df_films.csv").exists(), reason="CSV absents")
 def test_real_catalogue_franchise_and_speed():
     films = pd.read_csv(ROOT / "df_films.csv")
-    engine = Recommender(films, "title", "text_concat", "genres")
+    engine = Recommender(films, "title", "search_text", "genres")
     top = [engine.titles[r["index"]] for r in engine.recommend(["Jurassic Park"], n=5)]
     assert "Jurassic World" in top and "Le monde perdu : Jurassic Park" in top
     anim = [engine.titles[r["index"]] for r in engine.recommend(["Toy Story"], n=3)]

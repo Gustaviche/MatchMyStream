@@ -58,7 +58,7 @@ def test_search_movies_calls_the_right_function_and_keeps_the_order(sem):
 
 
 def test_search_series_uses_the_name_field(sem):
-    sem.rows = [{"name": "Dark", "start_year": 2017, "similarity": 0.8}]
+    sem.rows = [{"title": "Dark", "start_year": 2017, "similarity": 0.8}]
     assert semantic.search("series", "voyage dans le temps") == [("Dark", 2017, 0.8)]
     assert sem.calls[0][0] == "match_series"
 
@@ -74,7 +74,7 @@ def test_criteria_of_the_sentence_are_sent_to_the_database(sem):
 
 
 def test_series_criteria_use_the_country_not_the_language(sem):
-    sem.rows = [{"name": "Dix pour cent", "start_year": 2015, "similarity": 0.8}]
+    sem.rows = [{"title": "Dix pour cent", "start_year": 2015, "similarity": 0.8}]
     assert semantic.search("series", "série française drole entre amis", 5) is not None
     payload = sem.calls[0][1]
     assert payload["filter_country"] == "France" and payload["filter_genres"] == ["Comédie"]
@@ -137,7 +137,7 @@ def test_pick_follows_similarity_order_and_distinguishes_homonyms():
 def test_film_wrapper_returns_none_when_unavailable_and_info_dicts_otherwise(monkeypatch):
     import media
     df = pd.DataFrame([{"title": "Heat", "genres": "Crime", "start_year": 1995, "director": "M. Mann", "actors": "Al Pacino",
-                        "rating": 8.3, "popularity": 30.0, "poster_url": "p", "overview": "o", "trailer_url": "k"}])
+                        "imdb_rating": 8.3, "popularity": 30.0, "poster_url": "p", "overview": "o", "trailer_url": "k"}])
     monkeypatch.setattr(semantic, "search", lambda kind, q, n: None)
     assert media.MOVIE.search_semantic(df, "braquage") is None
     monkeypatch.setattr(semantic, "search", lambda kind, q, n: [("Heat", 1995, 0.9)])
@@ -185,8 +185,8 @@ class Args:
 
 
 def test_embed_only_titles_without_vector_and_skip_empty_text():
-    rows = [{"id": 1, "title": "A", "text_concat": "synopsis a"}, {"id": 2, "title": "B", "text_concat": "  "},
-            {"id": 3, "title": "C", "text_concat": "synopsis c"}, {"id": 4, "title": "D", "text_concat": "synopsis d"}]
+    rows = [{"id": 1, "title": "A", "search_text": "synopsis a"}, {"id": 2, "title": "B", "search_text": "  "},
+            {"id": 3, "title": "C", "search_text": "synopsis c"}, {"id": 4, "title": "D", "search_text": "synopsis d"}]
     db_ = FakeDB(rows)
     done = embed_catalog.embed_table(db_, FakeModel(), "movies", Args())
     assert done == 3 and db_.queries[0][1]["embedding"] == "is.null"
@@ -195,7 +195,7 @@ def test_embed_only_titles_without_vector_and_skip_empty_text():
 
 
 def test_embed_all_recomputes_and_dry_run_writes_nothing():
-    rows = [{"id": 1, "name": "A", "text_concat": "synopsis a"}]
+    rows = [{"id": 1, "title": "A", "search_text": "synopsis a"}]
     args = Args()
     args.all = True
     db_ = FakeDB(rows)
@@ -236,8 +236,8 @@ def test_rest_update_and_rpc():
 
 
 def test_catalog_never_downloads_the_embedding_column():
-    used = {"movies": {"title", "start_year", "genres", "actors", "runtime_minutes", "rating", "votes", "poster_url", "trailer_url"},
-            "series": {"name", "start_year", "end_year", "genres", "actors", "rating", "votes", "poster_url", "trailer_url"}}
+    used = {"movies": {"title", "start_year", "genres", "actors", "runtime_minutes", "imdb_rating", "imdb_votes", "poster_url", "trailer_url"},
+            "series": {"title", "start_year", "end_year", "genres", "actors", "imdb_rating", "imdb_votes", "poster_url", "trailer_url"}}
     for table in ("movies", "series"):
         columns = db._CATALOG_COLUMNS[table].split(",")
         assert "embedding" not in columns

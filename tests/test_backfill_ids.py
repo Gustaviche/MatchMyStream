@@ -156,9 +156,9 @@ def test_complete_rows_are_skipped_without_calling_tmdb():
 
 # --------------------------------------------------------------------------- séries et contrôle des identifiants
 def series_row(**changes):
-    row = {"id": 7, "name": "Dark", "start_year": 2017, "tmdb_id": 70523, "imdb_id": None, "creators": None,
-           "actors": "Louis Hofmann", "overview": "Résumé d'origine", "runtimes": None, "trailer_url": "x",
-           "country_names": "Allemagne", "actor_popularity": 2.0}
+    row = {"id": 7, "title": "Dark", "start_year": 2017, "tmdb_id": 70523, "imdb_id": None, "creators": None,
+           "actors": "Louis Hofmann", "overview": "Résumé d'origine", "episode_runtimes": None, "trailer_url": "x",
+           "countries": "Allemagne", "average_popularity_cast": 2.0}
     return {**row, **changes}
 
 
@@ -172,8 +172,8 @@ def test_series_gets_missing_fields_and_keeps_the_others():
     db, _, _ = run("series", [series_row()], FakeTMDB(details={("tv", 70523): SERIES_DETAILS}))
     values = db.updates[0][2]
     assert values["imdb_id"] == "tt5753856" and values["creators"] == "Baran bo Odar, Jantje Friese"
-    assert values["runtimes"] == "60"
-    assert "overview" not in values and "actors" not in values and "country_names" not in values
+    assert values["episode_runtimes"] == "60"
+    assert "overview" not in values and "actors" not in values and "countries" not in values
 
 
 def test_conflicting_imdb_id_is_reported_and_never_overwritten():
@@ -200,7 +200,7 @@ def test_is_missing_and_fill_patch():
 # --------------------------------------------------------------------------- noms de colonnes
 def test_columns_read_include_tmdb_id_for_series_too():
     assert "tmdb_id" in bf.READ_COLUMNS["series"] and "tmdb_id" in bf.READ_COLUMNS["movies"]
-    assert bf.READ_COLUMNS["series"][1] == "name" and bf.READ_COLUMNS["movies"][1] == "title"
+    assert bf.READ_COLUMNS["series"][1] == "title" and bf.READ_COLUMNS["movies"][1] == "title"
 
 
 def test_every_column_used_exists_in_the_database_schema():
@@ -209,7 +209,12 @@ def test_every_column_used_exists_in_the_database_schema():
     for table in ("movies", "series"):
         block = re.search(rf"create table if not exists public\.{table} \((.*?)\n\);", sql, re.S).group(1)
         existing = set(re.findall(r"^\s+([a-z_]+)\s", block, re.M))
+        # Les migrations suivantes peuvent renommer des colonnes : on les rejoue dans l'ordre.
+        for old, new in re.findall(rf"alter table public\.{table} rename column (\w+) to (\w+);", sql):
+            existing.remove(old)
+            existing.add(new)
         assert set(bf.READ_COLUMNS[table]) <= existing, set(bf.READ_COLUMNS[table]) - existing
+        assert set(bf.FILLABLE[table]) <= existing, set(bf.FILLABLE[table]) - existing
 
 
 def test_series_with_tmdb_id_is_never_searched_as_a_film():

@@ -45,7 +45,7 @@ def year_range(period: str, today_year: int | None = None) -> tuple[int | None, 
     return None, None
 
 
-def weighted_rating(df: pd.DataFrame, rating_col: str = "rating", votes_col: str = "votes") -> pd.Series:
+def weighted_rating(df: pd.DataFrame, rating_col: str = "imdb_rating", votes_col: str = "imdb_votes") -> pd.Series:
     """Note pondérée : v/(v+m)·R + m/(v+m)·C, avec m = nombre de votes médian et C = note moyenne du catalogue.
 
     Calculée sur tout le catalogue (pas sur la tranche affichée) pour que la note d'un titre ne change pas selon le filtre.
@@ -65,7 +65,7 @@ def weighted_rating(df: pd.DataFrame, rating_col: str = "rating", votes_col: str
 
 def top(df: pd.DataFrame, *, genre_col: str, genre: str | None = None, period: str = ALL_PERIODS,
         criterion: str = BEST, n: int = TOP_N, today_year: int | None = None, year_col: str = "start_year",
-        rating_col: str = "rating", votes_col: str = "votes",
+        rating_col: str = "imdb_rating", votes_col: str = "imdb_votes",
         popularity_col: str = "popularity") -> pd.DataFrame:
     """Les `n` premiers titres du catalogue pour ce genre (exact) et cette période, du premier au dernier."""
     ranked = df.assign(_score=weighted_rating(df, rating_col, votes_col))

@@ -68,3 +68,21 @@ Chaque fiche a un bouton **Titres similaires** : il affiche les films (ou série
 - Aucun modèle n'est chargé par l'app pour cette fonction : seul le vecteur déjà stocké du titre est utilisé.
 - Un titre sans vecteur (ou une base injoignable) bascule automatiquement sur le moteur TF-IDF de « Pour vous », et la vue l'indique.
 - La vue se referme avec « ← Retour » ou en changeant de page du menu.
+
+## Noms des colonnes
+
+Les films et les séries utilisent les mêmes noms pour les mêmes informations (migration `20261207160000_rename_columns.sql`) :
+
+| Information | Colonne (films et séries) | Avant |
+|---|---|---|
+| Titre | `title` | séries : `name` |
+| Note / votes IMDb | `imdb_rating` / `imdb_votes` | `rating` / `votes` |
+| Texte indexé (recherche par mots-clés, vecteurs) | `search_text` | `text_concat` |
+| Popularité moyenne des acteurs | `average_popularity_cast` | séries : `actor_popularity` |
+| Pays de production (séries) | `countries` | `country_names` |
+| Durées d'épisode (séries) | `episode_runtimes` | `runtimes` |
+
+- Un renommage ne copie rien : les données, index et contraintes suivent. Les fonctions `match_series` et `similar_series` ont été recréées (colonne de retour `title`, paramètre `p_title`).
+- Le déploiement du code et la migration doivent se faire ensemble : l'ancienne version de l'appli ne trouve plus les anciens noms (elle retombe alors sur les CSV du dépôt, puis fonctionne normalement une fois la nouvelle version en ligne).
+- Pour annuler : `supabase/rollbacks/20261207160000_rename_columns.down.sql` (à exécuter avec l'ancienne version du code).
+- Les CSV du dépôt gardent leurs anciens noms (`title_y`, `averageRating`, `name`, …) : `db.rename_csv_columns` les convertit à la lecture.

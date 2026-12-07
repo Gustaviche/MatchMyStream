@@ -19,9 +19,9 @@ import query_filters
 from supabase_rest import SupabaseREST
 
 N_RESULTS = 30
-_FUNCTIONS = {"movie": ("match_movies", "title"), "series": ("match_series", "name")}
+_FUNCTIONS = {"movie": ("match_movies", "title"), "series": ("match_series", "title")}
 # voisins d'un titre : (fonction SQL, nom du paramètre « titre », champ « titre » du résultat)
-_SIMILAR = {"movie": ("similar_movies", "p_title", "title"), "series": ("similar_series", "p_name", "name")}
+_SIMILAR = {"movie": ("similar_movies", "p_title", "title"), "series": ("similar_series", "p_title", "title")}
 
 
 class Unavailable(RuntimeError):

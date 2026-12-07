@@ -72,15 +72,15 @@ def env(monkeypatch):
 FILMS = pd.DataFrame({
     "title": ["Heat", "Alien"], "genres": ["Crime, Thriller", "Horror, Science Fiction"], "start_year": [1995, 1979],
     "director": ["Michael Mann", "Ridley Scott"], "actors": ["Al Pacino", "Sigourney Weaver"],
-    "rating": [8.3, 8.5], "popularity": [30.0, 40.0], "poster_url": ["http://p/h.jpg", None],
+    "imdb_rating": [8.3, 8.5], "popularity": [30.0, 40.0], "poster_url": ["http://p/h.jpg", None],
     "overview": ["braquage à Los Angeles", "monstre dans l'espace"], "trailer_url": ["http://v/h", None],
-    "text_concat": ["braquage polar los angeles", "monstre espace vaisseau"]})
+    "search_text": ["braquage polar los angeles", "monstre espace vaisseau"]})
 SERIES = pd.DataFrame({
-    "name": ["Dark", "Friends"], "genres": ["Drame", "Comédie"], "start_year": [2017, 1994],
+    "title": ["Dark", "Friends"], "genres": ["Drame", "Comédie"], "start_year": [2017, 1994],
     "creators": ["Baran bo Odar", "David Crane"], "actors": ["Louis Hofmann", "Jennifer Aniston"],
-    "rating": [8.7, 8.9], "popularity": [50.0, 60.0], "poster_url": ["http://p/d.jpg", "http://p/f.jpg"],
+    "imdb_rating": [8.7, 8.9], "popularity": [50.0, 60.0], "poster_url": ["http://p/d.jpg", "http://p/f.jpg"],
     "overview": ["voyage dans le temps", "bande d'amis à New York"], "trailer_url": ["http://v/d", "http://v/f"],
-    "lemmatized_text": ["voyage temps famille", "ami new york café"], "text_concat": ["x", "y"]})
+    "lemmatized_text": ["voyage temps famille", "ami new york café"], "search_text": ["x", "y"]})
 
 
 def test_each_kind_reads_its_own_columns():

@@ -44,10 +44,10 @@ def test_similar_movies_calls_sql_without_needing_the_model(api, monkeypatch):
     assert api.calls == [("similar_movies", {"p_title": "Dune : Deuxième partie", "p_year": 2024, "match_count": 5})]
 
 
-def test_similar_series_uses_name_field_and_param(api):
-    api.rows = [{"name": "Dark", "start_year": 2017, "similarity": 0.8}]
+def test_similar_series_uses_title_field_and_param(api):
+    api.rows = [{"title": "Dark", "start_year": 2017, "similarity": 0.8}]
     assert semantic.similar("series", "Dark", 2017) == [("Dark", 2017, 0.8)]
-    assert api.calls[0][0] == "similar_series" and api.calls[0][1]["p_name"] == "Dark"
+    assert api.calls[0][0] == "similar_series" and api.calls[0][1]["p_title"] == "Dark"
 
 
 def test_similar_is_none_without_vector_or_database(api, monkeypatch):
@@ -85,7 +85,7 @@ def test_close_similar(nav):
 # ------------------------------------------------------------------ similar.py
 FILMS = pd.DataFrame({
     "title": ["Dune", "Dune : Deuxième partie", "Heat", "Alien"], "start_year": [1984, 2024, 1995, 1979],
-    "genres": ["SF"] * 4, "director": ["a"] * 4, "actors": ["b"] * 4, "rating": [6.5, 8.5, 8.3, 8.5],
+    "genres": ["SF"] * 4, "director": ["a"] * 4, "actors": ["b"] * 4, "imdb_rating": [6.5, 8.5, 8.3, 8.5],
     "popularity": [1.0] * 4, "poster_url": ["p"] * 4, "overview": ["o"] * 4, "trailer_url": ["k"] * 4})
 
 

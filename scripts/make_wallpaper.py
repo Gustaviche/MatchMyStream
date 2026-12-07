@@ -60,10 +60,10 @@ def load_candidates(source: str, kinds: list[str]) -> dict[str, list[dict]]:
         raise SystemExit("Variables manquantes : SUPABASE_URL et SUPABASE_ANON_KEY (voir .env.example).")
     client = SupabaseREST(url, key)
     for kind in kinds:
-        title_field = "title" if kind == "movies" else "name"
-        rows = client.select_all(kind, columns=f"id,{title_field},start_year,poster_url,popularity,votes,rating")
+        title_field = "title"
+        rows = client.select_all(kind, columns=f"id,{title_field},start_year,poster_url,popularity,imdb_votes,imdb_rating")
         out[kind] = [{"title": r[title_field], "year": r.get("start_year"), "poster_url": r.get("poster_url"),
-                      "popularity": r.get("popularity"), "votes": r.get("votes"), "rating": r.get("rating")}
+                      "popularity": r.get("popularity"), "votes": r.get("imdb_votes"), "rating": r.get("imdb_rating")}
                      for r in rows]
     return out
 
